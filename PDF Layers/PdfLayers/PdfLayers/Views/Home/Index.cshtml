@@ -1,0 +1,279 @@
+﻿@{
+    ViewBag.Title = "PDF Layer Management";
+    var originUrl = $"{Request.Url.Scheme}://{Request.Url.Authority}";
+    var pdfPath = originUrl + "/Content/layered-document.pdf";
+}
+<style>
+    .layer-demo {
+        font-family: Segoe UI, Arial, sans-serif;
+        color: #243047
+    }
+
+    .layer-demo .layout {
+        display: grid;
+        grid-template-columns: 340px minmax(0, 1fr);
+        gap: 16px;
+        align-items: start
+    }
+
+    .layer-demo .sidebar {
+        display: grid;
+        gap: 12px
+    }
+
+    .layer-demo .card,
+    .layer-demo .viewer-card {
+        border: 1px solid #dce3ed;
+        border-radius: 10px;
+        padding: 15px;
+        background: white;
+        min-width: 0
+    }
+
+    .layer-demo h3 {
+        margin: 0 0 12px;
+        font-size: 16px
+    }
+
+    .layer-demo .field {
+        margin-bottom: 12px
+    }
+
+    .layer-demo label {
+        display: block;
+        font-size: 13px;
+        margin-bottom: 5px
+    }
+
+    .layer-demo input[type=text],
+    .layer-demo select {
+        width: 100%;
+        padding: 8px;
+        border: 1px solid #cbd5e1;
+        border-radius: 5px;
+        box-sizing: border-box
+    }
+
+    .layer-demo .check {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 10px 0
+    }
+
+    .layer-demo .buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px
+    }
+
+    .layer-demo button {
+        padding: 9px;
+        border: 1px solid #cbd5e1;
+        background: white;
+        border-radius: 5px;
+        cursor: pointer
+    }
+
+    .layer-demo button.primary {
+        background: #2563eb;
+        color: white;
+        border-color: #2563eb
+    }
+
+    .layer-demo button.danger {
+        color: #b91c1c
+    }
+
+    .layer-demo button:disabled {
+        opacity: .5;
+        cursor: not-allowed
+    }
+
+    .layer-demo .full {
+        width: 100%;
+        margin-top: 8px
+    }
+
+    .layer-demo .layer-list {
+        max-height: 240px;
+        overflow: auto
+    }
+
+    .layer-demo .layer-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 9px 6px;
+        cursor: pointer;
+        border-radius: 5px
+    }
+
+    .layer-demo .layer-row.active {
+        background: #eaf2ff
+    }
+
+    .layer-demo .layer-name {
+        flex: 1;
+        overflow-wrap: anywhere
+    }
+
+    .layer-demo .badge {
+        font-size: 11px;
+        background: #e2e8f0;
+        border-radius: 8px;
+        padding: 3px 6px
+    }
+
+    .layer-demo .hint {
+        color: #64748b;
+        font-size: 12px
+    }
+
+    .layer-demo .events {
+        max-height: 150px;
+        overflow: auto;
+        font-size: 12px
+    }
+
+    .layer-demo .event {
+        padding: 6px 0;
+        border-bottom: 1px solid #e2e8f0
+    }
+
+    .layer-demo .status {
+        color: #1d4ed8;
+        font-size: 12px;
+        overflow-wrap: anywhere
+    }
+
+    @@media(max-width:900px) {
+        .layer-demo .layout {
+            grid-template-columns: 1fr
+        }
+    }
+</style>
+<div class="layer-demo">
+    <header>
+        <h2>PDF Layer Management</h2>
+        <p>Explore optional content groups, visibility, properties, annotations, and print behavior.</p>
+    </header>
+    <main class="layout">
+        <aside class="sidebar">
+            <section class="card">
+                <h3>Document Layers</h3>
+                <div id="layerList" class="layer-list"></div><button type="button" class="full"
+                                                                     onclick="refreshLayers()">Refresh Layers</button>
+            </section>
+            <section class="card">
+                <h3>Create Layers</h3>
+                <div class="field"><label for="newName">New layer or group name</label><input id="newName" type="text"
+                                                                                                  value="Demo Notes"></div>
+                    <div class="buttons"><button type="button" class="primary" onclick="addLayer()">+ Add
+                        Layer</button><button type="button" onclick="addGroup()">+ Add Group</button></div>
+                        <p class="hint">New items are added under the selected layer or group.</p>
+                    </section>
+                    <section class="card">
+                        <h3>Selected Layer Properties</h3>
+                        <div class="field"><label for="editName">Layer name</label><input id="editName" type="text" disabled>
+                        </div><label class="check"><input id="editVisible" type="checkbox" disabled> Visible</label><label
+                        class="check"><input id="editLocked" type="checkbox" disabled> Locked</label>
+                        <div class="field"><label for="editPrintState">Print behavior</label><select id="editPrintState"
+                                                                                                     disabled>
+                            <option value="alwaysPrint">Always Print</option>
+                            <option value="neverPrint">Never Print</option>
+                            <option value="printWhenVisible">Print When Visible</option>
+                        </select></div><button type="button" id="applyButton" class="primary full"
+                                               onclick="applyProperties()" disabled>Apply Properties</button>
+                    </section>
+                    <section class="card">
+                        <h3>Layer Operations</h3>
+                        <div class="buttons"><button type="button" data-layer-only onclick="moveToTop()" disabled>Move to
+                            Top</button><button type="button" data-node-only onclick="removeSelected(false)" disabled>Remove
+                            Layer</button><button type="button" class="danger" data-node-only onclick="removeSelected(true)"
+                                                  disabled>Remove + Content</button><button type="button" class="danger" id="clearButton"
+                                                                      onclick="clearLayers()" disabled>Clear All</button></div>
+                        </section>
+                        <section class="card">
+                            <h3>Annotation &amp; Export</h3><button type="button" class="primary full" data-layer-only
+                                                                    onclick="addFreeText()" disabled>Add FreeText to Selected Layer</button><button type="button"
+                                                                                                            class="full" onclick="downloadPdf()">Download PDF</button>
+                        </section>
+                        <section class="card">
+                            <h3>Layer Events</h3>
+                            <div id="eventList" class="events" aria-live="polite">Waiting for layer events...</div><button
+                            type="button" class="full" onclick="clearEventLog()">Clear Event Log</button>
+                            <p id="status" class="status" role="status">Load a layered PDF to begin.</p>
+                        </section>
+                    </aside>
+                    <section class="viewer-card">
+                        <h3>PDF Viewer <small class="hint">Standalone Mode · Layer Support Enabled</small></h3>
+                        @Html.EJS().PdfViewer("pdfviewer").DocumentPath(pdfPath).ResourceUrl("https://cdn.syncfusion.com/ej2/35.2.17/dist/ej2-pdfviewer-lib").Created("onViewerCreated").Height("780px").Render()
+                    </section>
+                </main>
+            </div>
+            <script>
+                // Only Created is wired through the MVC wrapper. All other events are bound in JavaScript.
+                var layers = [], selectedIndex = -1, selectedNode = null, selectedLayer = null;
+                function el(id) { return document.getElementById(id); }
+                function getViewer() { return el('pdfviewer')?.ej2_instances?.[0]; }
+                function getLayerModule() { return getViewer()?.layerViewModule; }
+                function isLayer(node) { return !!node && 'isVisible' in node; }
+                function setStatus(text) { el('status').textContent = text; }
+                function log(message) { var list = el('eventList'); if (list.textContent === 'Waiting for layer events...') list.replaceChildren(); var item = document.createElement('div'); item.className = 'event'; item.textContent = new Date().toLocaleTimeString() + ' | ' + message; list.prepend(item); while (list.children.length > 30) list.lastElementChild.remove(); }
+                function clearEventLog() { el('eventList').textContent = 'Waiting for layer events...'; }
+                function onViewerCreated() {
+                    var viewer = getViewer(); if (!viewer) { setStatus('PDF Viewer instance not ready.'); return; }
+                    // Set the layer feature on the client instance, since the MVC wrapper may not expose it.
+                    viewer.enableLayerView = true;
+                    viewer.layerAdded = onLayerAdded; viewer.layerRemoved = onLayerRemoved; viewer.layerMoved = onLayerMoved;
+                    viewer.layerVisibilityChanging = onLayerVisibilityChanging; viewer.layerVisibilityChanged = onLayerVisibilityChanged;
+                    viewer.layerPropertyChanged = onLayerPropertyChanged; viewer.documentLoad = onDocumentLoad;
+                    if (typeof viewer.dataBind === 'function') viewer.dataBind();
+                    log('Layer event handlers registered');
+                    if (viewer.pageCount > 0) refreshLayers();
+                }
+                function onDocumentLoad() { refreshLayers(); log('Document loaded'); }
+                function refreshLayers() {
+                    layers = Array.from(getLayerModule()?.layerCollection || []); var list = el('layerList'); list.replaceChildren();
+                    if (!layers.length) { var hint = document.createElement('p'); hint.className = 'hint'; hint.textContent = 'No layers found. Load a PDF containing optional content groups.'; list.append(hint); }
+                    layers.forEach(function (node, index) {
+                        var row = document.createElement('div'); row.className = 'layer-row' + (selectedIndex === index ? ' active' : ''); row.addEventListener('click', function () { selectLayer(index); });
+                        if (isLayer(node)) { var check = document.createElement('input'); check.type = 'checkbox'; check.checked = !!node.isVisible; check.disabled = !!node.isLocked; check.setAttribute('aria-label', 'Toggle layer visibility'); check.addEventListener('click', function (e) { e.stopPropagation(); }); check.addEventListener('change', function (e) { toggleVisibility(node, e.target.checked); }); row.append(check); } else { var icon = document.createElement('span'); icon.textContent = '📁'; row.append(icon); }
+                        var name = document.createElement('span'); name.className = 'layer-name'; name.textContent = node.name || '(Unnamed)'; row.append(name); var badge = document.createElement('span'); badge.className = 'badge'; badge.textContent = isLayer(node) ? 'Layer' : 'Group'; row.append(badge); list.append(row);
+                    });
+                    if (selectedIndex >= 0 && selectedIndex < layers.length) selectLayer(selectedIndex, false); else selectLayer(-1, false);
+                    el('clearButton').disabled = !layers.length; setStatus(layers.length + ' top-level layer nodes available.');
+                }
+                function selectLayer(index, redraw = true) {
+                    selectedIndex = index; selectedNode = layers[index] || null; selectedLayer = isLayer(selectedNode) ? selectedNode : null;
+                    el('editName').value = selectedNode?.name || ''; el('editVisible').checked = selectedLayer?.isVisible ?? true; el('editLocked').checked = selectedLayer?.isLocked ?? false; el('editPrintState').value = selectedLayer?.printState ?? 'AlwaysPrint';
+                    el('editName').disabled = !selectedNode;['editVisible', 'editLocked', 'editPrintState', 'applyButton'].forEach(function (id) { el(id).disabled = !selectedLayer; });
+                    document.querySelectorAll('.layer-demo [data-node-only]').forEach(function (x) { x.disabled = !selectedNode; }); document.querySelectorAll('.layer-demo [data-layer-only]').forEach(function (x) { x.disabled = !selectedLayer; });
+                    if (redraw) refreshLayers();
+                }
+                function callLayerMethod(method, ...args) {
+                    var mod = getLayerModule(); if (typeof mod?.[method] !== 'function') { setStatus('Layer API ' + method + ' is unavailable.'); return false; }
+                    try { mod[method](...args); refreshLayers(); return true; } catch (error) { console.error(error); setStatus(method + ' failed: ' + error.message); return false; }
+                }
+                function validParent() { if (!selectedNode || !el('newName').value.trim()) { setStatus('Select a parent and enter a valid name.'); return false; } return true; }
+                function addLayer() { if (validParent()) callLayerMethod('addLayer', selectedNode, el('newName').value.trim(), true); }
+                function addGroup() { if (validParent()) callLayerMethod('addGroup', selectedNode, el('newName').value.trim()); }
+                function toggleVisibility(node, checked) { node.isVisible = checked; callLayerMethod('edit', node); }
+                function applyProperties() {
+                    if (!selectedLayer || !el('editName').value.trim()) return;
+                    selectedLayer.name = el('editName').value.trim(); selectedLayer.isVisible = el('editVisible').checked; selectedLayer.isLocked = el('editLocked').checked; selectedLayer.printState = el('editPrintState').value;
+                    if (callLayerMethod('edit', selectedLayer)) setStatus('Applied layer properties; print state: ' + selectedLayer.printState);
+                }
+                function moveToTop() { if (selectedLayer) callLayerMethod('move', selectedLayer, 0); }
+                function removeSelected(removeContent) { if (!selectedNode) return; if (callLayerMethod('remove', selectedNode, removeContent)) { selectedIndex = -1; refreshLayers(); } }
+                function clearLayers() { if (!confirm('Remove all layers from this document?')) return; if (callLayerMethod('clear')) { selectedIndex = -1; refreshLayers(); } }
+                function addFreeText() { var viewer = getViewer(); if (!viewer || !selectedLayer) return; try { viewer.annotation.addAnnotation('FreeText', { offset: { x: 100, y: 100 }, width: 230, height: 60, pageNumber: 0, defaultText: 'Layer-based FreeText annotation', layer: selectedLayer }); log('FreeText added to ' + selectedLayer.name); } catch (error) { console.error(error); setStatus('FreeText failed: ' + error.message); } }
+                function downloadPdf() { getViewer()?.download(); }
+                function onLayerAdded(args) { log('Added: ' + (args?.layer?.name || 'unknown')); refreshLayers(); }
+                function onLayerRemoved(args) { log('Removed: ' + (args?.layer?.name || 'unknown')); refreshLayers(); }
+                function onLayerMoved(args) { log('Moved: ' + (args?.layer?.name || 'unknown') + ' to index ' + args?.targetIndex); refreshLayers(); }
+                function onLayerVisibilityChanging(args) { if (args?.layer?.isLocked) { args.cancel = true; log('Visibility blocked for locked layer: ' + args.layer.name); } }
+                function onLayerVisibilityChanged(args) { log('Visibility: ' + args?.layer?.name + ' = ' + args?.isVisible); refreshLayers(); }
+                function onLayerPropertyChanged(args) { log('Properties changed: ' + (args?.layer?.name || 'unknown')); refreshLayers(); }
+            </script>
