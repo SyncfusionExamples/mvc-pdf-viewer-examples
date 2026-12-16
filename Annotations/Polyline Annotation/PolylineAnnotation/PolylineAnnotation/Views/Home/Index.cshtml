@@ -1,0 +1,120 @@
+﻿<div>
+
+    <div class="toolbar-actions"
+         style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+
+        <button type="button" onclick="togglePolyLine()">
+            Toggle PolyLine
+        </button>
+
+        <button type="button" onclick="addPolyLine()">
+            Add Annotation
+        </button>
+
+        <button type="button" onclick="editPolyLine()">
+            Edit Added Annotation
+        </button>
+
+        <button type="button" onclick="deleteAnnotation()">
+            Delete Annotation
+        </button>
+
+    </div>
+
+    <div style="height:500px;width:100%;">
+
+        @Html.EJS().PdfViewer("pdfviewer").DocumentPath("https://cdn.syncfusion.com/content/pdf/pdf-succinctly.pdf").ResourceUrl("https://cdn.syncfusion.com/ej2/35.2.17/dist/ej2-pdfviewer-lib").IsCommandPanelOpen(true).IsAnnotationToolbarVisible(true).Render()
+
+    </div>
+
+</div>
+
+<script>
+
+    // Get PDF Viewer instance
+    function getViewer() {
+        return document.getElementById('pdfviewer').ej2_instances[0];
+    }
+
+
+    // Enable Polyline annotation drawing mode
+    function togglePolyLine() {
+
+        var viewer = getViewer();
+
+        viewer.annotation.setAnnotationMode('Polyline');
+    }
+
+
+    // Add Polyline annotation programmatically
+    function addPolyLine() {
+
+        var viewer = getViewer();
+
+        viewer.annotation.addAnnotation('Polyline', {
+            pageNumber: 1,
+            vertexPoints: [
+                { x: 100, y: 100 },
+                { x: 200, y: 150 },
+                { x: 300, y: 100 }
+            ],
+            strokeColor: '#FF0000',
+            thickness: 2,
+            opacity: 1,
+            author: 'Guest',
+            subject: 'Polyline Annotation'
+        });
+    }
+
+
+    // Edit the added Polyline annotation
+    function editPolyLine() {
+
+        var viewer = getViewer();
+
+        var polyline = viewer.annotationCollection.find(
+            function (annotation) {
+                return annotation.subject === 'Polyline Annotation';
+            }
+        );
+
+        if (polyline) {
+
+            polyline.strokeColor = '#0000FF';
+            polyline.thickness = 5;
+            polyline.opacity = 0.5;
+            polyline.subject = 'Edited Polyline';
+
+            polyline.vertexPoints = [
+                { x: 100, y: 100 },
+                { x: 250, y: 200 },
+                { x: 400, y: 120 }
+            ];
+
+            viewer.annotation.editAnnotation(polyline);
+        }
+    }
+
+
+    // Delete the last annotation from the collection
+    function deleteAnnotation() {
+
+        var viewer = getViewer();
+
+        if (
+            viewer.annotationCollection &&
+            viewer.annotationCollection.length > 0
+        ) {
+
+            var annotation =
+                viewer.annotationCollection[
+                    viewer.annotationCollection.length - 1
+                ];
+
+            viewer.annotation.deleteAnnotationById(
+                annotation.annotationId
+            );
+        }
+    }
+
+</script>
